@@ -13,6 +13,7 @@ LESSONS = [
     ("computer", "A tiny computer", "Join the adder and the memory, and step through a program."),
     ("code", "Your first code", "Give the machine instructions, and run them right here."),
     ("hardware", "Light an LED", "Volts, amps and ohms, and how to not burn out a light."),
+    ("flipper", "Flipper Zero", "Read the blinks from a remote, and blink a light with your own code."),
 ]
 
 FRAME = """<!DOCTYPE html>

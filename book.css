@@ -125,6 +125,15 @@ main > .board[data-computer] { max-width: 920px; }
 .cells .next { background: var(--gold); color: #1c1503; }
 @media (max-width: 700px) { .machine { grid-template-columns: minmax(0, 1fr); } .cells button { min-height: 40px; } }
 
+.message { display: grid; gap: 14px; margin: 22px 0; }
+.message span { display: inline-block; min-width: 11ch; font-weight: 600; }
+.message code { background: none; padding: 0; }
+.signal { display: flex; height: 34px; margin-top: 4px; background: #04150f; }
+.signal i { flex: 1 0 0; background: var(--lamp); }
+.signal b { flex: 1 0 0; }
+.board > .lamp { margin-bottom: 18px; }
+.act[aria-pressed=true] { border-color: var(--red); background: #5b1a12; }
+
 /* ---------- Contents and quizzes ---------- */
 .route { list-style: none; margin: 24px 0 0; padding: 0; }
 .route li { position: relative; margin: 0; }

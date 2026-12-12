@@ -334,7 +334,82 @@ function computerBoard(el) {
   restart(true);
 }
 
+// ---------- Infrared ----------
+const hex = n => '0x' + n.toString(16).toUpperCase().padStart(2, '0');
+// One byte as NEC light: a flash, then a short gap for 0 or one three times as
+// long for 1. The 1s column goes first.
+function signal(byte) {
+  const el = $('div', { className: 'signal' });
+  let units = 0;
+  for (let i = 0; i < 8; i++) {
+    const gap = byte >> i & 1 ? 3 : 1, flash = $('i'), dark = $('b');
+    dark.style.flexGrow = gap;
+    units += 1 + gap;
+    el.append(flash, dark);
+  }
+  el.style.width = units / 32 * 100 + '%';
+  el.setAttribute('role', 'img');
+  el.setAttribute('aria-label', 'Gaps in order: ' + [...binary(byte)].reverse().map(b => b === '1' ? 'long' : 'short').join(', '));
+  return el;
+}
+function irBoard(el) {
+  const DEVICES = { TV: 4, Speaker: 16 }, pick = $('div', { className: 'pick' }), rows = $('div', { className: 'message' }), say = live();
+  let device = 'TV', command = 8, hand = false;
+  const bytes = () => [DEVICES[device], 255 - DEVICES[device], command, 255 - command];
+  const draw = () => {
+    const names = [`For the ${device}`, 'Flipped', 'Button', 'Flipped'];
+    rows.replaceChildren(...bytes().map((n, i) => $('div', {}, $('span', { textContent: names[i] }), $('code', { textContent: `${hex(n)} ${binary(n)}` }), signal(n))));
+    for (const b of pick.children) b.setAttribute('aria-pressed', b.value === device);
+    block.setAttribute('aria-pressed', hand);
+    block.textContent = hand ? 'Hand is in the way' : 'Put a hand in the way';
+  };
+  for (const name in DEVICES) {
+    const b = $('button', { type: 'button', value: name, textContent: `${name} remote` });
+    b.addEventListener('click', () => { device = name; draw(); say.textContent = ''; });
+    pick.append(b);
+  }
+  const block = button('', () => { hand = !hand; draw(); say.textContent = ''; });
+  const dip = switches(COLUMNS, 0, n => { command = n; if (rows.isConnected) { draw(); say.textContent = ''; } });
+  const send = button('Send to the TV', () => {
+    const got = bytes();
+    if (hand) got[Math.random() * 4 | 0] ^= 1 << (Math.random() * 8 | 0);  // one flash goes missing
+    const bad = (got[0] ^ got[1]) !== 255 ? [got[0], got[1]] : (got[2] ^ got[3]) !== 255 ? [got[2], got[3]] : null;
+    say.textContent = bad ? `The TV got ${binary(bad[0])} and ${binary(bad[1])}. They aren’t opposites, so it ignores the message.`
+      : got[0] !== DEVICES.TV ? `Both pairs match, but it’s for address ${got[0]}. The TV is ${DEVICES.TV}, so it ignores it.`
+      : `Both pairs match and it’s for the TV. Button ${got[2]} received.`;
+  }, true);
+  el.append(pick, $('p', { textContent: 'Which button? Set its number.' }), dip.block, rows, $('div', { className: 'runs' }, send, block), say);
+  dip.set(command);
+  draw();
+}
+function readBoard(el) {
+  const goals = el.dataset.read.split(',').map(Number), spot = $('div', { className: 'message' }), say = live();
+  let at = 0;
+  const show = () => spot.replaceChildren(signal(goals[at]));
+  const dip = switches(COLUMNS, 0, n => {
+    if (n !== goals[at]) { say.replaceChildren($('big', { textContent: n }), `Signal ${at + 1} of ${goals.length}`); return; }
+    const last = at === goals.length - 1;
+    say.replaceChildren($('big', { textContent: n }), last ? `That’s it, ${hex(n)}. You can read infrared.` : `That’s it, ${hex(n)}. Here’s the next one.`);
+    if (!last) { at++; show(); }
+  });
+  show();
+  el.append(spot, dip.block, say);
+  dip.set(0);
+}
+
 // ---------- Code ----------
+// A pretend Flipper for its own scripts: pins and delays are written down, then
+// played back on the light.
+const FLIPPER = `let time = 0; const steps = [];
+  const delay = ms => { time += Math.max(0, +ms || 0); if (time > 20000) throw { tooLong: true }; };
+  const pin = () => { let out = false; return {
+    init: mode => { out = !!mode && mode.direction === 'out'; },
+    write: on => { if (!out) throw new Error('set the pin up with init first'); steps.push([time, !!on]); },
+    read: () => false }; };
+  const require = name => {
+    if (name === 'gpio') return { get: n => { if (n !== 7 && n !== 'pc3') throw new Error('the light here is on pin 7'); return pin(); } };
+    if (name === 'event_loop') return {};
+    throw new Error('this page only has gpio and event_loop'); };`;
 // Your program runs in a worker: apart from the page, and stopped after 2 seconds.
 function codeBoard(el) {
   const first = el.textContent, box = $('textarea', { value: first, spellcheck: false, rows: first.split('\n').length });
@@ -344,7 +419,9 @@ function codeBoard(el) {
   said.setAttribute('aria-live', 'polite');
   const run = $('button', { type: 'button', className: 'act main', textContent: 'Run' });
   const undo = $('button', { type: 'button', className: 'act', textContent: 'Start over' });
-  let worker = null, timer = 0;
+  let worker = null, timer = 0, plays = [];
+  const flipper = el.dataset.code === 'flipper', lamp = $('div', { className: 'lamp' });
+  const dark = () => { plays.forEach(clearTimeout); plays = []; lamp.classList.remove('on'); };
   const finish = (text, bad) => {
     clearTimeout(timer);
     if (worker) worker.terminate();
@@ -353,27 +430,36 @@ function codeBoard(el) {
     said.textContent = text;
   };
   run.addEventListener('click', () => {
+    dark();
     finish('Running…');
-    const shell = `let lines = [], used = 0;
+    const shell = `${flipper ? FLIPPER : ''}
+      let lines = [], used = 0;
       const print = (...all) => { if (used++ < 500) lines.push(all.map(v => typeof v === 'object' ? JSON.stringify(v) : String(v)).join(' ')); };
       onmessage = e => {
         let bad = false;
-        try { new Function('print', '"use strict";' + e.data)(print); }
-        catch (err) { bad = true; lines.push(err.name + ': ' + err.message); }
+        try { new Function('print'${flipper ? ", 'require', 'delay'" : ''}, '"use strict";' + e.data)(print${flipper ? ', require, delay' : ''}); }
+        catch (err) { if (!err.tooLong) { bad = true; lines.push(err.name + ': ' + err.message); } }
         if (used > 500) lines.push('(only the first 500 lines are shown)');
-        postMessage({ text: lines.join('\\n'), bad });
+        postMessage({ text: lines.join('\\n'), bad${flipper ? ', steps, time' : ''} });
       };`;
     const url = URL.createObjectURL(new Blob([shell], { type: 'text/javascript' }));
     worker = new Worker(url);
     URL.revokeObjectURL(url);
-    worker.onmessage = e => finish(e.data.text || 'It ran, but didn’t print anything.', e.data.bad);
+    worker.onmessage = e => {
+      const { text, bad, steps, time } = e.data;
+      if (!steps) return finish(text || 'It ran, but didn’t print anything.', bad);
+      finish(text || (bad ? '' : steps.length ? 'Playing it on the light…' : 'It ran, but never wrote to the pin.'), bad);
+      if (bad || !steps.length) return;
+      steps.slice(0, 2000).forEach(([at, on]) => plays.push(setTimeout(() => lamp.classList.toggle('on', on), at)));
+      plays.push(setTimeout(() => { said.textContent = time > 20000 ? 'Stopped after 20 seconds of blinking.' : 'Finished.'; if (time > 20000) dark(); }, Math.min(time, 20000)));
+    };
     worker.onerror = e => finish(e.message, true);
     timer = setTimeout(() => finish('Stopped after 2 seconds. Is there a loop that never ends?', true), 2000);
     worker.postMessage(box.value);
   });
   box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.ctrlKey) run.click(); });
-  undo.addEventListener('click', () => { box.value = first; finish(''); });
-  el.replaceChildren(box, $('div', { className: 'runs' }, run, undo), said);
+  undo.addEventListener('click', () => { box.value = first; dark(); finish(''); });
+  el.replaceChildren(...(flipper ? [lamp] : []), box, $('div', { className: 'runs' }, run, undo), said);
 }
 
 // ---------- Hardware ----------
@@ -442,7 +528,7 @@ function quiz(el) {
   });
 }
 
-const PARTS = { byte: byteBoard, letters: letterBoard, color: colorBoard, gate: gateBoard, adder: adderBoard, loop: loopBoard, latch: latchBoard, save: saveBoard, memory: memoryBoard, computer: computerBoard, code: codeBoard, led: ledBoard };
+const PARTS = { byte: byteBoard, letters: letterBoard, color: colorBoard, gate: gateBoard, adder: adderBoard, loop: loopBoard, latch: latchBoard, save: saveBoard, memory: memoryBoard, computer: computerBoard, ir: irBoard, read: readBoard, code: codeBoard, led: ledBoard };
 document.querySelectorAll('.board').forEach(el => { for (const p in PARTS) if (p in el.dataset) { PARTS[p](el); break; } });
 document.querySelectorAll('.quiz').forEach(quiz);
 const forget = document.getElementById('forget');

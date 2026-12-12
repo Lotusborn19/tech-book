@@ -8,6 +8,7 @@ Learn how computers work, starting with one switch. Every lesson has something t
 4. **A tiny computer**: step through a program, and write one with switches
 5. **Your first code**: write and run JavaScript right on the page
 6. **Light an LED**: volts, amps and ohms, and how to not burn out a light
+7. **Flipper Zero**: read the blinks from a remote, and blink a light with your own code
 
 ## Read it
 

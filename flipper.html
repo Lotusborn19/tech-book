@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flipper Zero | Tech Book</title>
+<meta name="description" content="Read the blinks from a remote, and blink a light with your own code.">
+<link rel="stylesheet" href="book.css?48ab34c5">
+</head>
+<body data-lesson="flipper">
+<header class="top"><a href="index.html">Tech Book</a><nav aria-label="Lessons"><a href="binary.html" data-pad="binary">Binary</a><a href="gates.html" data-pad="gates">Logic gates</a><a href="memory.html" data-pad="memory">Memory</a><a href="computer.html" data-pad="computer">A tiny computer</a><a href="code.html" data-pad="code">Your first code</a><a href="hardware.html" data-pad="hardware">Light an LED</a><a href="flipper.html" data-pad="flipper" aria-current="page">Flipper Zero</a></nav></header>
+<main>
+<h1>Flipper Zero</h1>
+<p class="lead">A Flipper Zero is a pocket computer that can talk to things around it. You already know enough to understand what it's saying.</p>
+
+<h2>What's inside</h2>
+<p>It's the same kind of machine as your tiny computer, with more of everything. Yours has 16 bytes of memory. The Flipper has 262,144, and its main processor ticks 64 million times a second.</p>
+<p>What makes it special is the parts around the processor: lights that send invisible signals, radios, card readers, and a row of pins you can plug your own circuits into. If you don't have one, you can still do everything on this page except the two "for real" parts.</p>
+
+<h2>Your remote control is a blinking light</h2>
+<p>Point a remote at a TV and press a button. An LED at the front blinks very fast, in a color called <dfn>infrared</dfn> that your eyes can't see. The TV watches the blinks and turns them back into bytes.</p>
+<p>One common way of doing it is called NEC. Every bit is a flash followed by a gap. A short gap means 0, and a gap three times as long means 1. Build a message and send it.</p>
+<div class="board" data-ir></div>
+<p>Each message has four bytes. The first says which device it's for, so your speaker ignores the TV's remote. The third says which button you pressed.</p>
+<p>The other two look like a waste. They're the same bytes put through a NOT gate, with every bit flipped. The TV checks that each pair is exactly opposite. If someone walks past and blocks a flash, they won't match, and it ignores the message instead of doing the wrong thing. Turn on the hand and try it.</p>
+
+<h2>Read a signal yourself</h2>
+<p>Here's one byte as light. Set the switches to match it. NEC sends the 1s column <strong>first</strong>, so the left end of the signal is the right end of your switches.</p>
+<div class="board" data-read="5,42,200"></div>
+
+<h2>Hex, the short way to write a byte</h2>
+<p>Flipper often shows bytes like <code>0x2A</code>. That's <dfn>hexadecimal</dfn>, or hex. It splits a byte into two halves of four switches and gives each half one symbol. Four switches can make 16 values, so after 9 it carries on with letters: A is 10, B is 11, up to F for 15.</p>
+<p>So <code>0010 1010</code> is 2 and A, written 2A. The <code>0x</code> in front just means "this is hex". It's still 42.</p>
+
+<h2>For real: learn your own remote</h2>
+<ol>
+  <li>On the Flipper, open the main menu, then <strong>Infrared</strong>, then <strong>Learn New Remote</strong>.</li>
+  <li>Point your TV remote at the Flipper and press one button.</li>
+  <li>Read the screen. It names the protocol. If it's NEC, look for the address and command, in hex. Those are the first and third bytes you just built.</li>
+  <li>Press Save, then learn a second button from the same remote. The address should stay the same and the command should change.</li>
+</ol>
+<p>If it says RAW, your remote uses a method the Flipper doesn't recognize. It can still record the blinks and play them back.</p>
+
+<h2>Run your own code on it</h2>
+<p>The Flipper understands JavaScript, the language you used two lessons ago. This script blinks a light on one of its pins. Run it here first, on a pretend light. Then change the numbers and make your own pattern.</p>
+<div class="board" data-code="flipper">let eventLoop = require("event_loop");
+let gpio = require("gpio");
+
+let led = gpio.get(7);
+led.init({ direction: "out", outMode: "push_pull" });
+
+for (let i = 0; i < 5; i = i + 1) {
+  led.write(true);    // one bit: on
+  delay(500);         // wait half a second
+  led.write(false);   // off
+  delay(500);
+}</div>
+<p><code>gpio</code> is short for general purpose input and output. It means the pins. <code>led.write(true)</code> puts 3.3 volts on pin 7, and <code>false</code> takes it away.</p>
+
+<h2>For real: blink an LED</h2>
+<p>Use the same red LED as the last lesson, and a 220 Ω resistor. The pins give 3.3 volts. The LED uses about 2, which leaves 1.3. The Flipper has 51 Ω of its own built in, so the total is 271 Ω and 1.3 ÷ 271 is about 5 mA. Each pin can give up to 20 mA, so that's well inside the limit.</p>
+<ol>
+  <li>Turn the Flipper off.</li>
+  <li>Connect pin 7, marked C3, to one end of the resistor.</li>
+  <li>Connect the resistor's other end to the LED's longer leg.</li>
+  <li>Connect the LED's shorter leg to pin 8, marked GND. It's right next to pin 7.</li>
+  <li>Check both wires against the labels on the case, then turn it on.</li>
+  <li>Save the script as <code>blink.js</code> and copy it to the <code>apps/Scripts</code> folder on the microSD card.</li>
+  <li>On the Flipper, open <strong>Apps</strong>, then <strong>Scripts</strong>, and run it.</li>
+</ol>
+<p class="warn">Stay away from pin 1, which can carry 5 volts, and never connect a power pin straight to ground. The signal pins are made for 3.3 volts, and more can damage the Flipper.</p>
+
+<h2>Only your own things</h2>
+<p>A Flipper can also copy some cards, key fobs and radio remotes. Use it on things you own, or where the owner has clearly said yes. Copying someone else's card or opening their gate can be a crime, whatever the reason. The good part is still all yours: your own house is full of signals to learn from.</p>
+
+<h2>Check yourself</h2>
+<div class="quiz">
+  <fieldset data-why="Every bit starts with the same flash. It's the gap after it that's short for 0 and long for 1."><legend>In an NEC signal, what tells a 1 from a 0?</legend>
+    <button type="button">How bright the flash is</button><button type="button" data-right>How long the gap is</button><button type="button">The color</button></fieldset>
+  <fieldset data-why="If any bit gets damaged, the two no longer match, so the TV knows to ignore the message."><legend>Why send a flipped copy of each byte?</legend>
+    <button type="button" data-right>To catch mistakes</button><button type="button">To keep it secret</button><button type="button">To make it louder</button></fieldset>
+  <fieldset data-why="1 is 0001 and F is 1111. That's 16 + 15 = 31."><legend>What is 0x1F in binary?</legend>
+    <button type="button">0010 1111</button><button type="button">1111 0001</button><button type="button" data-right>0001 1111</button></fieldset>
+</div>
+
+<p class="small">Pins, limits, chip and menus: <a href="https://docs.flipper.net/zero/gpio-and-modules">Flipper's pin guide</a>, <a href="https://docs.flipper.net/zero/development/hardware/tech-specs">tech specs</a> and <a href="https://docs.flipper.net/zero/infrared/read">infrared guide</a>. Script: <a href="https://developer.flipper.net/flipperzero/doxygen/js_gpio.html">Flipper's GPIO module</a>. Signal format: <a href="https://techdocs.altium.com/display/FPGA/NEC+Infrared+Transmission+Protocol">the NEC protocol</a>.</p>
+
+<p class="onward"><a href="index.html">Back to all lessons</a></p>
+</main>
+<script src="book.js?0f34b6bc"></script>
+</body>
+</html>
