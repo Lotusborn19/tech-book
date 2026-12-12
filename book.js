@@ -212,6 +212,128 @@ function memoryBoard(el) {
   say.textContent = 'The switches are set to 42. Pick an address and write it.';
 }
 
+// ---------- A tiny computer ----------
+// 16 bytes hold both the program and its numbers. Left four bits: what to do.
+// Right four: which address.
+const ORDERS = ['STOP', 'LOAD', 'ADD', 'STORE', 'PRINT', 'JUMP', 'JUMP IF 0'];
+const ALONE = ['STOP', 'PRINT'];  // these don't use an address
+const PROGRAMS = {
+  'Add two numbers': { code: [0x1E, 0x2F, 0x3D, 0x40, 0x00], data: { 13: 0, 14: 6, 15: 3 } },
+  'Count forever': { code: [0x1E, 0x2F, 0x3E, 0x40, 0x50], data: { 14: 0, 15: 1 } },
+  'Double it': { code: [0x1F, 0x40, 0x2F, 0x3F, 0x66, 0x50, 0x00], data: { 15: 1 } },
+  'Empty memory': { code: [], data: {} },
+};
+function addBytes(a, b) {  // eight full adders made of gates; the ninth bit is lost
+  let carry = 0, sum = 0;
+  for (let i = 0; i < 8; i++) {
+    const x = a >> i & 1, y = b >> i & 1, half = GATES.XOR(x, y);
+    sum |= GATES.XOR(half, carry) << i;
+    carry = GATES.OR(GATES.AND(x, y), GATES.AND(half, carry));
+  }
+  return { sum, carry };
+}
+function meaning(byte) {
+  const name = ORDERS[byte >> 4];
+  if (!name || ALONE.includes(name)) return name || null;
+  return name === 'JUMP IF 0' ? `JUMP TO ${byte & 15} IF 0` : `${name} ${byte & 15}`;
+}
+function computerBoard(el) {
+  let memory, isCode, next, acc, stopped, touched, timer = 0, picked = 14, chosen = 'Add two numbers';
+  const pick = $('div', { className: 'pick' }), rows = $('div', { className: 'cells' });
+  const say = live(), counter = $('b'), holder = $('b'), printed = $('pre', { className: 'said' }), about = $('p');
+  printed.setAttribute('aria-label', 'Printed');
+  printed.tabIndex = 0;
+
+  const draw = () => {
+    [...rows.children].forEach((row, i) => {
+      const [, bits, text] = row.children;
+      bits.textContent = binary(memory[i]).replace(/(....)(....)/, '$1 $2');
+      text.textContent = isCode[i] ? meaning(memory[i]) || 'unknown' : memory[i];
+      row.classList.toggle('next', i === next && !stopped);
+      row.classList.toggle('touched', i === touched);
+      row.setAttribute('aria-pressed', i === picked);
+    });
+    counter.textContent = next;
+    holder.textContent = acc;
+    step.disabled = stopped;
+    run.disabled = stopped;
+    run.textContent = timer ? 'Pause' : 'Run';
+    const as = meaning(memory[picked]);
+    about.textContent = `Address ${picked} holds ${memory[picked]}. As an instruction, that's ${as || 'nothing this computer knows'}.`;
+  };
+  const pause = () => { clearInterval(timer); timer = 0; };
+  function restart(reload) {
+    pause();
+    if (reload) {
+      const { code, data } = PROGRAMS[chosen];
+      memory = Array.from({ length: 16 }, (_, i) => code[i] ?? data[i] ?? 0);
+      isCode = memory.map((_, i) => i < code.length);
+      started = null;
+    } else if (started) memory = [...started];  // as it was before this run
+    started = null;
+    next = 0; acc = 0; stopped = false; touched = -1;
+    printed.textContent = '';
+    say.textContent = 'Ready. Address 0 is first.';
+    for (const b of pick.children) b.setAttribute('aria-pressed', b.textContent === chosen);
+    dip.set(memory[picked]);
+    draw();
+  }
+  let started = null;
+  function doStep() {
+    if (stopped) return;
+    started = started || [...memory];
+    const from = next, byte = memory[from], order = ORDERS[byte >> 4], at = byte & 15;
+    isCode[from] = true;
+    next = (next + 1) & 15;
+    touched = -1;
+    let what;
+    if (order === 'LOAD') { acc = memory[at]; touched = at; what = `copied ${acc} from address ${at} into the accumulator`; }
+    else if (order === 'ADD') {
+      const was = acc, { sum, carry } = addBytes(acc, memory[at]);
+      acc = sum; touched = at;
+      what = `${was} + ${memory[at]} = ${sum}` + (carry ? '. The ninth bit didn’t fit and was lost' : '');
+    }
+    else if (order === 'STORE') { memory[at] = acc; touched = at; what = `copied ${acc} into address ${at}`; if (at === picked) dip.set(acc); }
+    else if (order === 'PRINT') { printed.textContent = [...printed.textContent.split(', ').filter(Boolean), acc].slice(-100).join(', '); printed.scrollTop = 1e6; what = `printed ${acc}`; }
+    else if (order === 'JUMP') { next = at; what = `going to address ${at} next`; }
+    else if (order === 'JUMP IF 0') { if (acc === 0) next = at; what = acc === 0 ? `the accumulator is 0, so going to address ${at}` : `the accumulator is ${acc}, not 0, so carrying on`; }
+    else { stopped = true; next = from; what = order ? 'finished' : 'this computer doesn’t know that instruction, so it stopped'; }
+    if (stopped) pause();
+    say.textContent = `Address ${from}, ${meaning(byte) || binary(byte)}: ${what}.`;
+    draw();
+  }
+  const step = button('Step', () => { pause(); doStep(); }, true);
+  const run = button('Run', () => {
+    if (timer) pause();
+    else { timer = setInterval(doStep, 450); doStep(); }
+    draw();
+  });
+  for (const name in PROGRAMS) {
+    const b = $('button', { type: 'button', textContent: name });
+    b.addEventListener('click', () => { chosen = name; picked = name === 'Empty memory' ? 0 : name === 'Double it' ? 15 : 14; restart(true); });
+    pick.append(b);
+  }
+  for (let i = 0; i < 16; i++) {
+    const row = $('button', { type: 'button' }, $('span', { textContent: i }), $('code'), $('span'));
+    row.addEventListener('click', () => { picked = i; dip.set(memory[i]); draw(); });
+    rows.append(row);
+  }
+  memory = new Array(16).fill(0); isCode = new Array(16).fill(false);
+  const dip = switches(COLUMNS, 0, n => {
+    if (!memory || memory[picked] === n) return;
+    memory[picked] = n;
+    if (started) started[picked] = n;  // keep the change when starting over
+    if (step.isConnected) draw();
+  });
+  el.append(pick, $('div', { className: 'machine' },
+    $('div', { className: 'cpu' },
+      $('dl', {}, $('dt', { textContent: 'Next address' }), $('dd', {}, counter), $('dt', { textContent: 'Accumulator' }), $('dd', {}, holder)),
+      $('div', { className: 'runs' }, step, run, button('Start over', () => restart(false))),
+      say, $('p', { className: 'tag', textContent: 'Printed' }), printed),
+    rows), about, dip.block);
+  restart(true);
+}
+
 // ---------- Code ----------
 // Your program runs in a worker: apart from the page, and stopped after 2 seconds.
 function codeBoard(el) {
@@ -320,7 +442,7 @@ function quiz(el) {
   });
 }
 
-const PARTS = { byte: byteBoard, letters: letterBoard, color: colorBoard, gate: gateBoard, adder: adderBoard, loop: loopBoard, latch: latchBoard, save: saveBoard, memory: memoryBoard, code: codeBoard, led: ledBoard };
+const PARTS = { byte: byteBoard, letters: letterBoard, color: colorBoard, gate: gateBoard, adder: adderBoard, loop: loopBoard, latch: latchBoard, save: saveBoard, memory: memoryBoard, computer: computerBoard, code: codeBoard, led: ledBoard };
 document.querySelectorAll('.board').forEach(el => { for (const p in PARTS) if (p in el.dataset) { PARTS[p](el); break; } });
 document.querySelectorAll('.quiz').forEach(quiz);
 const forget = document.getElementById('forget');

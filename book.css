@@ -103,6 +103,28 @@ textarea { display: block; width: 100%; min-height: 60px; padding: 14px; resize:
 .shelf span { min-width: 10ch; font-weight: 600; }
 .shelf strong { font: 600 1.3rem var(--head); }
 
+main > .board[data-computer] { max-width: 920px; }
+.codes { font: inherit; }
+.codes th, .codes td { text-align: left; padding: 8px 18px 8px 0; vertical-align: top; }
+.codes td:first-child { font-family: var(--code); }
+.codes td:nth-child(2) { font-weight: 700; white-space: nowrap; }
+.machine { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
+.cpu dl { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; margin: 0; }
+.cpu dt { grid-row: 1; color: var(--soft); font-size: 1rem; }
+.cpu dd { grid-row: 2; margin: 0; font: 600 3rem/1.1 var(--head); color: var(--lamp); }
+.cpu .runs { flex-wrap: wrap; }
+.cpu .out { min-height: 5.6em; font-size: 1.15rem; }
+.cpu .said { margin: 0; height: 4.8em; font-size: 1.2rem; }
+.tag { margin: 0; color: var(--soft); font-size: 1rem; }
+.act:disabled { opacity: .45; cursor: default; }
+.cells { display: grid; gap: 2px; align-content: start; }
+.cells button { display: grid; grid-template-columns: 2.2ch 10ch 1fr; gap: 12px; align-items: center; min-height: 34px; padding: 2px 10px; background: var(--mask); border: 2px solid transparent; border-radius: 3px; text-align: left; font-size: 1rem; }
+.cells code { background: none; padding: 0; white-space: nowrap; }
+.cells button:hover, .cells button[aria-pressed=true] { border-color: var(--soft); }
+.cells .touched { border-color: var(--lamp); }
+.cells .next { background: var(--gold); color: #1c1503; }
+@media (max-width: 700px) { .machine { grid-template-columns: minmax(0, 1fr); } .cells button { min-height: 40px; } }
+
 /* ---------- Contents and quizzes ---------- */
 .route { list-style: none; margin: 24px 0 0; padding: 0; }
 .route li { position: relative; margin: 0; }

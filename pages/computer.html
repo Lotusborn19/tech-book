@@ -1,0 +1,54 @@
+<h1>A tiny computer</h1>
+<p class="lead">You have an adder, and memory that holds on to bytes. Add one more idea and you have a computer: let some of those bytes be instructions.</p>
+
+<h2>An instruction is just a byte</h2>
+<p>This computer has 16 addresses, each holding one byte. It understands seven instructions. The left four switches say <strong>what to do</strong> and the right four say <strong>which address to use</strong>.</p>
+<table class="codes">
+  <tr><th>Left four</th><th>Name</th><th>What it does</th></tr>
+  <tr><td>0001</td><td>LOAD</td><td>Copy the number at that address into the accumulator</td></tr>
+  <tr><td>0010</td><td>ADD</td><td>Add the number at that address to the accumulator</td></tr>
+  <tr><td>0011</td><td>STORE</td><td>Copy the accumulator back to that address</td></tr>
+  <tr><td>0100</td><td>PRINT</td><td>Show the accumulator</td></tr>
+  <tr><td>0101</td><td>JUMP</td><td>Go to that address next</td></tr>
+  <tr><td>0110</td><td>JUMP IF 0</td><td>Go there only if the accumulator is 0</td></tr>
+  <tr><td>0000</td><td>STOP</td><td>Stop</td></tr>
+</table>
+<p>The <dfn>accumulator</dfn> is the one number the computer is working on right now. So <code>00011110</code> means LOAD 14: 0001 is LOAD, and 1110 is 14.</p>
+
+<h2>Run it</h2>
+<p>Press Step and read what happened. The gold row is the next instruction.</p>
+<div class="board" data-computer></div>
+<p>Every step is the same three moves: fetch the next byte, work out what it means, and do it. That's called the <dfn>fetch, decode, execute</dfn> cycle. The number that keeps its place is the <dfn>program counter</dfn>. Normally it goes up by one. A jump changes it, and that's all a loop is.</p>
+
+<h2>Three programs to try</h2>
+<ul>
+  <li><strong>Add two numbers</strong> uses addresses 14 and 15. Click address 14, flip the switches to a different number, then start over and run it again.</li>
+  <li><strong>Count forever</strong> jumps back to the start each time, so it never stops by itself. Press Pause when you've seen enough.</li>
+  <li><strong>Double it</strong> adds a number to itself until something odd happens. Watch what it prints. You know those numbers.</li>
+</ul>
+
+<h2>Running out of switches</h2>
+<p>Double it stops because of a limit. 128 + 128 is 256, which needs a ninth switch, and a byte has eight. The carry has nowhere to go, so it falls off the end and leaves 0. That's called <dfn>overflow</dfn>. It's a real bug in real programs, and it's why bigger numbers get more bytes.</p>
+
+<h2>Program it yourself</h2>
+<p>Choose Empty memory and write your own. Click an address, set its eight switches, and move to the next one. To print the number at address 15 and stop, you need three instructions:</p>
+<ol>
+  <li>Address 0: LOAD 15, which is <code>00011111</code></li>
+  <li>Address 1: PRINT, which is <code>01000000</code></li>
+  <li>Address 2: STOP, which is <code>00000000</code>, so it's already done</li>
+</ol>
+<p>Put any number you like at address 15, then run it. Next, try adding three numbers together.</p>
+<p>The memory doesn't know which bytes are instructions and which are numbers. They're all just switches. If the computer ever jumps into your numbers, it will try to run them. Early programmers really did enter code this way, with a row of switches on the front of the machine.</p>
+
+<h2>From here to your phone</h2>
+<p>A real processor works on the same idea with more of everything: hundreds of instructions, billions of addresses, and billions of steps a second. Nobody writes those bytes by hand any more. You write words, and another program turns them into instructions. That's the next lesson.</p>
+
+<h2>Check yourself</h2>
+<div class="quiz">
+  <fieldset data-why="0010 is ADD, and 1111 is 15."><legend>What does 00101111 tell this computer to do?</legend>
+    <button type="button">LOAD 15</button><button type="button" data-right>ADD 15</button><button type="button">STORE 14</button></fieldset>
+  <fieldset data-why="A jump sets the program counter to an earlier address, so the same instructions run again."><legend>Which instruction makes a loop possible?</legend>
+    <button type="button">STORE</button><button type="button">PRINT</button><button type="button" data-right>JUMP</button></fieldset>
+  <fieldset data-why="256 needs a ninth switch. The carry is lost and all eight are left off."><legend>In one byte, what does 255 + 1 give?</legend>
+    <button type="button">256</button><button type="button" data-right>0</button><button type="button">255</button></fieldset>
+</div>
