@@ -1,0 +1,64 @@
+<h1>Your first code</h1>
+<p class="lead">Gates do the same thing every time. A program is a list of instructions that tells them what to do next. This page runs JavaScript, the language built into every web browser.</p>
+
+<h2>Tell it to say something</h2>
+<p>Press Run. Then change the words between the quote marks and run it again.</p>
+<div class="board" data-code>print("Hello from a pile of switches");</div>
+<p><code>print</code> is an instruction. What goes in the brackets is what it works on. If you break it, you'll get an error message. That's normal, and reading the message is most of the job.</p>
+
+<h2>Give a number a name</h2>
+<p>A <dfn>variable</dfn> is a labeled box that holds a value. Underneath, it's a few bytes of switches with a name on them.</p>
+<div class="board" data-code>let price = 8;
+let count = 3;
+print("Total:", price * count);
+
+count = count + 1;
+print("One more:", price * count);</div>
+<p>The line <code>count = count + 1</code> looks wrong if you read it as maths. Read it as an order instead: work out the right side, then put the answer in the box on the left.</p>
+
+<h2>Make a decision</h2>
+<p><code>if</code> runs some lines only when something is true. <code>&amp;&amp;</code> is the AND gate from the last lesson, and <code>||</code> is OR.</p>
+<div class="board" data-code>let doorShut = true;
+let startPressed = false;
+
+if (doorShut && startPressed) {
+  print("Microwave running");
+} else {
+  print("Not yet");
+}</div>
+<p>Change one word so the microwave runs.</p>
+
+<h2>Do it again and again</h2>
+<p>A <dfn>loop</dfn> repeats. This one starts at 1, keeps going while the number is below 256, and doubles it each time. You've seen these numbers before.</p>
+<div class="board" data-code>for (let column = 1; column < 256; column = column * 2) {
+  print(column);
+}</div>
+
+<h2>Put it together</h2>
+<p>Here's the measuring cup trick from the binary lesson, written as a program. A <dfn>function</dfn> is a set of steps with a name, so you can use them whenever you like.</p>
+<div class="board" data-code>function toBinary(number) {
+  let bits = "";
+  for (let cup = 128; cup >= 1; cup = cup / 2) {
+    if (number >= cup) {       // does this cup fit?
+      bits = bits + "1";
+      number = number - cup;   // pour it in
+    } else {
+      bits = bits + "0";
+    }
+  }
+  return bits;
+}
+
+print(toBinary(42));
+print(toBinary(255));</div>
+<p>Try this: add a loop that prints every number from 0 to 15 in binary. Watch the right-hand column flip every time, the next one flip every second time, and so on.</p>
+
+<h2>Check yourself</h2>
+<div class="quiz">
+  <fieldset data-why="It works out 5 + 1 first, then puts 6 in the box."><legend>x holds 5. What does it hold after x = x + 1?</legend>
+    <button type="button">5</button><button type="button" data-right>6</button><button type="button">It's an error</button></fieldset>
+  <fieldset data-why="&& is AND, so both sides must be true."><legend>When does if (a &amp;&amp; b) run its lines?</legend>
+    <button type="button" data-right>When both are true</button><button type="button">When either is true</button><button type="button">When they're different</button></fieldset>
+  <fieldset data-why="The number starts at 0 and stops before 3: 0, 1, 2."><legend>How many times does for (let i = 0; i &lt; 3; i++) repeat?</legend>
+    <button type="button">2</button><button type="button" data-right>3</button><button type="button">4</button></fieldset>
+</div>

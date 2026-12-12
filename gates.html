@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logic gates | Tech Book</title>
+<meta name="description" content="How switches make decisions, and how decisions add up.">
+<link rel="stylesheet" href="book.css">
+</head>
+<body data-lesson="gates">
+<header class="top"><a href="index.html">Tech Book</a><nav aria-label="Lessons"><a href="binary.html" data-pad="binary">Binary</a><a href="gates.html" data-pad="gates" aria-current="page">Logic gates</a><a href="code.html" data-pad="code">Your first code</a><a href="hardware.html" data-pad="hardware">Light an LED</a></nav></header>
+<main>
+<h1>Logic gates</h1>
+<p class="lead">Holding a number isn't the same as doing something with it. A gate is a small circuit that looks at switches and makes one decision.</p>
+
+<h2>One decision at a time</h2>
+<p>A <dfn>gate</dfn> takes one or two bits in and gives one bit out. There are only a few kinds, and the names mean what they say.</p>
+<ul>
+  <li><strong>AND</strong> is on when both inputs are on. A microwave runs when the door is shut and you've pressed start.</li>
+  <li><strong>OR</strong> is on when at least one is on. A car's inside light comes on if either door opens.</li>
+  <li><strong>XOR</strong> is on when the two are different. Think of a hallway light with a switch at each end.</li>
+  <li><strong>NAND</strong> is AND, flipped. It's off only when both are on.</li>
+  <li><strong>NOT</strong> has one input and gives you the opposite.</li>
+</ul>
+<div class="board" data-gate></div>
+<p>The table lists every possible input and what comes out. It's called a <dfn>truth table</dfn>. The marked row is the one you've set.</p>
+
+<h2>What a gate is made of</h2>
+<p>A gate is built from <dfn>transistors</dfn>. A transistor is a switch with no moving parts: electricity on one wire decides whether electricity can pass along another. Put two in a row and power gets through only when both are on. That's the idea behind AND.</p>
+<p>A modern processor has billions of them. Enough NAND gates alone can build every other gate, and so a whole computer.</p>
+
+<h2>Gates that add</h2>
+<p>Add two bits and there are only four cases. 0 + 0 is 0. 0 + 1 and 1 + 0 are both 1. And 1 + 1 is 2, which in binary is <code>10</code>: write 0, carry 1.</p>
+<p>Look at the answers. The digit you write is on when the inputs are different, so that's XOR. The carry is on when both are on, so that's AND. Two gates can add. This pair is called a <dfn>half adder</dfn>.</p>
+<p>To add bigger numbers, do it column by column and pass each carry to the left, just like on paper. Each column takes in its two bits plus the carry from its right. That's a <dfn>full adder</dfn>. Here are four in a row.</p>
+<div class="board" data-adder="6,3"></div>
+<p>Set both numbers to 15 to see every column carry. Your processor does this with 64 columns, billions of times a second.</p>
+
+<h2>Check yourself</h2>
+<div class="quiz">
+  <fieldset data-why="AND needs both inputs on. One off is enough to turn it off."><legend>A is on and B is off. What does AND give?</legend>
+    <button type="button">On</button><button type="button" data-right>Off</button></fieldset>
+  <fieldset data-why="XOR is on when the inputs are different, so flipping either one always changes the light."><legend>Two switches control one hallway light, and either can change it. Which gate is that?</legend>
+    <button type="button">AND</button><button type="button">OR</button><button type="button" data-right>XOR</button></fieldset>
+  <fieldset data-why="1 + 1 is 2, which is 10 in binary: write 0 and carry 1."><legend>In a half adder, both inputs are on. What comes out?</legend>
+    <button type="button" data-right>Write 0, carry 1</button><button type="button">Write 1, carry 0</button><button type="button">Write 1, carry 1</button></fieldset>
+</div>
+
+<p class="onward"><a href="code.html">Next lesson: Your first code</a></p>
+</main>
+<script src="book.js"></script>
+</body>
+</html>

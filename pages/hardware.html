@@ -1,0 +1,46 @@
+<h1>Light an LED</h1>
+<p class="lead">Time to leave the screen. An LED is the simplest thing a computer can control in the real world, and lighting one safely teaches you the rule behind every circuit.</p>
+
+<h2>Three things to know</h2>
+<p>Think of water in a pipe.</p>
+<ul>
+  <li><strong>Voltage</strong> is the pressure pushing it. It's measured in volts (V).</li>
+  <li><strong>Current</strong> is how much is flowing. It's measured in amps, or thousandths of an amp: milliamps (mA).</li>
+  <li><strong>Resistance</strong> is how narrow the pipe is. It's measured in ohms (Ω).</li>
+</ul>
+<p>More pressure means more flow. A narrower pipe means less. That's <dfn>Ohm's law</dfn>: current = voltage ÷ resistance.</p>
+
+<h2>Why an LED needs a resistor</h2>
+<p>An LED barely slows the current down by itself. Connect one straight to a battery and too much flows, and it can burn out in a moment. A <dfn>resistor</dfn> is a part that narrows the pipe.</p>
+<p>A typical red LED uses up about 2 volts and is happy at 20 mA or less. The resistor gets the volts that are left over.</p>
+<div class="board" data-led></div>
+<p>Find the smallest resistor that's still safe on 9 volts. Then switch to 5 volts, which is what USB gives you, and see how the answer changes.</p>
+
+<h2>Work it out yourself</h2>
+<p>For 9 volts: 9 − 2 leaves 7 volts for the resistor. You want 20 mA, which is 0.02 amps. Turn Ohm's law around and resistance = voltage ÷ current, so 7 ÷ 0.02 = 350 Ω.</p>
+<p>Shops don't sell every value, so round <strong>up</strong> to the next one you have, such as 390 or 470. Rounding up makes the light slightly dimmer. Rounding down pushes it too hard.</p>
+
+<h2>Build it for real</h2>
+<p>You need a 9 V battery with a clip, a red LED, a 470 Ω resistor and a breadboard, which is a board that holds parts without soldering.</p>
+<ol>
+  <li>Leave the battery off until the end.</li>
+  <li>Find the LED's longer leg. That's the positive side. LEDs only work one way round.</li>
+  <li>Put the LED in the breadboard with its legs in two different rows.</li>
+  <li>Put one end of the resistor in the same row as the long leg, and the other end in an empty row.</li>
+  <li>Connect the battery's red wire to the resistor's empty row, and its black wire to the row with the short leg.</li>
+</ol>
+<p>If it stays dark, turn the LED around first. That's nearly always it.</p>
+<p class="warn">Stick to batteries and USB power while you're learning. Never experiment with a wall outlet: that can kill you. Don't let a battery's two ends touch the same piece of metal, because it can get hot enough to burn you.</p>
+
+<h2>Where the computer comes in</h2>
+<p>Swap the battery for a pin on a small computer such as an Arduino or Raspberry Pi. Your code sets the pin to 1 and the light comes on. Set it to 0 and it goes off. It's one bit, the same one you started with, now doing something in the room. Check your board's limits first, as many pins can only give a few milliamps.</p>
+
+<h2>Check yourself</h2>
+<div class="quiz">
+  <fieldset data-why="Current = voltage ÷ resistance, so a bigger resistance means less current."><legend>You use a bigger resistor. What happens to the current?</legend>
+    <button type="button">It goes up</button><button type="button" data-right>It goes down</button><button type="button">Nothing</button></fieldset>
+  <fieldset data-why="5 − 2 leaves 3 volts. 3 ÷ 0.02 = 150 Ω."><legend>A red LED takes 2 V. You have 5 V and want 20 mA. Which resistor?</legend>
+    <button type="button">50 Ω</button><button type="button" data-right>150 Ω</button><button type="button">250 Ω</button></fieldset>
+  <fieldset data-why="LEDs only let current through one way, so a backwards one stays dark."><legend>Your LED won't light. What do you try first?</legend>
+    <button type="button">A bigger battery</button><button type="button" data-right>Turning the LED around</button><button type="button">Taking out the resistor</button></fieldset>
+</div>

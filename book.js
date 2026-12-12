@@ -1,0 +1,263 @@
+'use strict';
+const $ = (tag, props = {}, ...kids) => {
+  const el = Object.assign(document.createElement(tag), props);
+  el.append(...kids);
+  return el;
+};
+const binary = (n, size = 8) => n.toString(2).padStart(size, '0');
+const pins = (n, size = 8) => {
+  const el = $('div', { className: 'pins' });
+  el.setAttribute('aria-hidden', 'true');
+  for (const bit of binary(n, size)) el.append($('i', { className: bit === '1' ? 'on' : '' }));
+  return el;
+};
+
+// A block of switches. Calls changed(number) whenever one is flipped.
+function switches(names, start, changed) {
+  const block = $('div', { className: 'dip' }), size = names.length;
+  let value = start;
+  const all = names.map((name, i) => {
+    const worth = 2 ** (size - 1 - i), digit = $('b');
+    const b = $('button', { type: 'button' }, String(name), $('i'), digit);
+    b.setAttribute('role', 'switch');
+    b.setAttribute('aria-label', `Switch ${name}`);
+    b.addEventListener('click', () => set(value ^ worth));
+    block.append(b);
+    return { b, worth, digit };
+  });
+  function set(n) {
+    value = n;
+    for (const { b, worth, digit } of all) {
+      const on = !!(value & worth);
+      b.setAttribute('aria-checked', on);
+      digit.textContent = on ? 1 : 0;
+    }
+    changed(value);
+  }
+  return { block, set };
+}
+
+// ---------- Binary ----------
+const COLUMNS = [128, 64, 32, 16, 8, 4, 2, 1];
+function byteBoard(el) {
+  const out = $('p', { className: 'out' }), goals = (el.dataset.target || '').split(',').filter(Boolean).map(Number);
+  out.setAttribute('aria-live', 'polite');
+  let at = 0;
+  const dip = switches(COLUMNS, 0, n => {
+    const parts = COLUMNS.filter(c => n & c);
+    if (el.dataset.show.includes('letter')) {
+      const ch = n > 32 && n < 127 ? `is the letter code for “${String.fromCharCode(n)}”`
+        : n === 32 ? 'is the code for a space' : 'isn’t a letter. Try 65 to 90';
+      out.replaceChildren($('big', { textContent: n }), ch);
+    } else if (goals.length) {
+      if (at < goals.length && n === goals[at]) {
+        at++;
+        out.replaceChildren($('big', { textContent: n }), at < goals.length ? `Got it. Now make ${goals[at]}` : 'That’s all of them. You can write binary.');
+      } else if (at < goals.length) out.replaceChildren($('big', { textContent: n }), `Make ${goals[at]}`);
+      else out.replaceChildren($('big', { textContent: n }));
+    } else out.replaceChildren($('big', { textContent: n }), parts.length > 1 ? '= ' + parts.join(' + ') : '');
+  });
+  el.append(dip.block, out);
+  dip.set(+el.dataset.byte);
+}
+function letterBoard(el) {
+  const input = $('input', { type: 'text', maxLength: 10, value: el.dataset.letters, spellcheck: false, autocomplete: 'off' });
+  const rows = $('div', { className: 'bits' });
+  const draw = () => rows.replaceChildren(...[...input.value].map(ch => {
+    const n = ch.codePointAt(0);
+    return n < 128 ? $('div', {}, $('span', { textContent: ch === ' ' ? '␣' : ch }), $('em', { textContent: n }), pins(n), $('code', { textContent: binary(n) }))
+      : $('div', {}, $('span', { textContent: ch }), 'isn’t in ASCII. It needs a bigger list called Unicode.');
+  }));
+  input.addEventListener('input', draw);
+  el.append($('label', {}, 'Type up to 10 letters ', $('br'), input), rows);
+  draw();
+}
+function slider(name, min, max, value, step, changed) {
+  const out = $('output'), input = $('input', { type: 'range', min, max, step });
+  input.value = value;
+  input.addEventListener('input', () => changed(+input.value));
+  return { row: $('label', { className: 'slide' }, $('span', { textContent: name }), input, out), input, out };
+}
+function colorBoard(el) {
+  const swatch = $('div', { className: 'swatch' }), start = el.dataset.color.split(','), say = $('p', { className: 'out' });
+  const draw = () => {
+    const c = all.map(s => +s.input.value);
+    all.forEach((s, i) => { s.out.textContent = c[i]; });
+    swatch.style.background = `rgb(${c})`;
+    say.textContent = c.map(v => binary(v)).join(' ');
+  };
+  const all = ['Red', 'Green', 'Blue'].map((n, i) => slider(n, 0, 255, start[i], 1, draw));
+  el.append(swatch, ...all.map(s => s.row), say);
+  draw();
+}
+
+// ---------- Gates ----------
+const GATES = { AND: (a, b) => a & b, OR: (a, b) => a | b, XOR: (a, b) => a ^ b, NAND: (a, b) => 1 - (a & b), NOT: a => 1 - a };
+function gateBoard(el) {
+  const pick = $('div', { className: 'pick' }), table = $('table'), lamp = $('div', { className: 'lamp' }), say = $('p', { className: 'out' });
+  const spot = $('div');
+  say.setAttribute('aria-live', 'polite');
+  let gate = 'AND', now = 0, dip;
+  function draw() {
+    const one = gate === 'NOT', f = GATES[gate], a = one ? now : now >> 1, b = now & 1, on = f(a, b);
+    lamp.classList.toggle('on', !!on);
+    say.textContent = `${one ? `NOT ${a}` : `${a} ${gate} ${b}`} is ${on}, so the light is ${on ? 'on' : 'off'}.`;
+    table.replaceChildren($('tr', {}, ...(one ? ['A', 'Out'] : ['A', 'B', 'Out']).map(t => $('th', { textContent: t }))),
+      ...Array.from({ length: one ? 2 : 4 }, (_, n) => {
+        const x = one ? n : n >> 1, y = n & 1;
+        return $('tr', { className: n === now ? 'here' : '' }, ...(one ? [x, f(x)] : [x, y, f(x, y)]).map(t => $('td', { textContent: t })));
+      }));
+    for (const btn of pick.children) btn.setAttribute('aria-pressed', btn.textContent === gate);
+  }
+  function choose(name) {
+    gate = name;
+    dip = switches(name === 'NOT' ? ['A'] : ['A', 'B'], 0, n => { now = n; draw(); });
+    spot.replaceChildren(dip.block);
+    dip.set(0);
+  }
+  for (const name in GATES) {
+    const b = $('button', { type: 'button', textContent: name });
+    b.addEventListener('click', () => choose(name));
+    pick.append(b);
+  }
+  el.append(pick, $('div', { className: 'row' }, spot, lamp), say, table);
+  choose('AND');
+}
+function adderBoard(el) {
+  const table = $('table', { className: 'adder' }), say = $('p', { className: 'out' });
+  say.setAttribute('aria-live', 'polite');
+  const draw = () => {
+    const [a, b] = all.map(s => +s.input.value), bitsA = [], bitsB = [], sums = [], carries = [0];
+    all[0].out.textContent = a; all[1].out.textContent = b;
+    for (let i = 0; i < 4; i++) {  // built from gates only, right to left
+      const x = a >> i & 1, y = b >> i & 1, c = carries[i], half = GATES.XOR(x, y);
+      bitsA.unshift(x); bitsB.unshift(y);
+      sums.unshift(GATES.XOR(half, c));
+      carries.push(GATES.OR(GATES.AND(x, y), GATES.AND(half, c)));
+    }
+    const line = (name, cells, cls = '') => $('tr', { className: cls }, $('th', { textContent: name }), ...cells.map(c => $('td', { textContent: c })));
+    table.replaceChildren(
+      line('Carried in', [carries[4], ...carries.slice(0, 4).reverse()].map((c, i) => i === 4 ? '' : c || ''), 'carry'),
+      line('First', ['', ...bitsA]), line('Second', ['', ...bitsB]), line('Answer', [carries[4], ...sums], 'sum'));
+    say.textContent = `${a} + ${b} = ${a + b}`;
+  };
+  const start = el.dataset.adder.split(',');
+  const all = ['First', 'Second'].map((n, i) => slider(n, 0, 15, start[i], 1, draw));
+  el.append(...all.map(s => s.row), table, say);
+  draw();
+}
+
+// ---------- Code ----------
+// Your program runs in a worker: apart from the page, and stopped after 2 seconds.
+function codeBoard(el) {
+  const first = el.textContent, box = $('textarea', { value: first, spellcheck: false, rows: first.split('\n').length });
+  box.setAttribute('aria-label', 'Your code');
+  box.setAttribute('autocapitalize', 'off');
+  const said = $('pre', { className: 'said' });
+  said.setAttribute('aria-live', 'polite');
+  const run = $('button', { type: 'button', className: 'act main', textContent: 'Run' });
+  const undo = $('button', { type: 'button', className: 'act', textContent: 'Start over' });
+  let worker = null, timer = 0;
+  const finish = (text, bad) => {
+    clearTimeout(timer);
+    if (worker) worker.terminate();
+    worker = null;
+    said.classList.toggle('bad', !!bad);
+    said.textContent = text;
+  };
+  run.addEventListener('click', () => {
+    finish('Running…');
+    const shell = `let lines = [], used = 0;
+      const print = (...all) => { if (used++ < 500) lines.push(all.map(v => typeof v === 'object' ? JSON.stringify(v) : String(v)).join(' ')); };
+      onmessage = e => {
+        let bad = false;
+        try { new Function('print', '"use strict";' + e.data)(print); }
+        catch (err) { bad = true; lines.push(err.name + ': ' + err.message); }
+        if (used > 500) lines.push('(only the first 500 lines are shown)');
+        postMessage({ text: lines.join('\\n'), bad });
+      };`;
+    const url = URL.createObjectURL(new Blob([shell], { type: 'text/javascript' }));
+    worker = new Worker(url);
+    URL.revokeObjectURL(url);
+    worker.onmessage = e => finish(e.data.text || 'It ran, but didn’t print anything.', e.data.bad);
+    worker.onerror = e => finish(e.message, true);
+    timer = setTimeout(() => finish('Stopped after 2 seconds. Is there a loop that never ends?', true), 2000);
+    worker.postMessage(box.value);
+  });
+  box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.ctrlKey) run.click(); });
+  undo.addEventListener('click', () => { box.value = first; finish(''); });
+  el.replaceChildren(box, $('div', { className: 'runs' }, run, undo), said);
+}
+
+// ---------- Hardware ----------
+function ledBoard(el) {
+  const SHOP = [47, 68, 100, 150, 220, 330, 390, 470, 680, 1000, 2200, 4700], DROP = 2;
+  const pick = $('div', { className: 'pick' }), lamp = $('div', { className: 'lamp' }), say = $('p', { className: 'out' });
+  say.setAttribute('aria-live', 'polite');
+  let volts = 9;
+  const draw = () => {
+    const ohms = SHOP[+ohm.input.value], mA = (volts - DROP) / ohms * 1000, burnt = mA > 20;
+    ohm.out.textContent = ohms + ' Ω';
+    lamp.style.background = burnt ? '#1a1512' : `color-mix(in srgb, #ff5a45 ${Math.round(Math.min(100, 25 + mA * 3.75))}%, #3b1511)`;
+    lamp.style.boxShadow = burnt ? 'none' : `0 0 ${Math.round(mA * 2.5)}px #ff5a45`;
+    say.replaceChildren($('big', { textContent: `${mA < 10 ? mA.toFixed(1) : Math.round(mA)} mA` }),
+      burnt ? 'Too much. This LED would burn out.' : mA < 2 ? 'Safe, but very dim.' : 'Safe, and lit.');
+    for (const b of pick.children) b.setAttribute('aria-pressed', +b.value === volts);
+  };
+  for (const v of [3, 5, 9, 12]) {
+    const b = $('button', { type: 'button', value: v, textContent: v + ' volts' });
+    b.addEventListener('click', () => { volts = v; draw(); });
+    pick.append(b);
+  }
+  const ohm = slider('Resistor', 0, SHOP.length - 1, 4, 1, draw);
+  el.append(pick, ohm.row, $('div', { className: 'row' }, lamp, say));
+  draw();
+}
+
+// ---------- Progress and quizzes ----------
+const STORE = 'tech-book-done';
+const done = () => { try { return JSON.parse(localStorage.getItem(STORE)) || []; } catch (e) { return []; } };
+function showProgress() {
+  const list = done();
+  document.querySelectorAll('[data-pad]').forEach(el => {
+    const yes = list.includes(el.dataset.pad);
+    el.classList.toggle('done', yes);
+    el.title = yes ? 'Finished' : '';
+  });
+}
+function quiz(el) {
+  const asks = [...el.querySelectorAll('fieldset')], result = $('p', { className: 'out' });
+  result.setAttribute('aria-live', 'polite');
+  el.append(result);
+  let left = asks.length;
+  asks.forEach(ask => {
+    const why = $('p');
+    why.setAttribute('aria-live', 'polite');
+    ask.append(why);
+    ask.addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (!b || b.disabled) return;
+      if (!('right' in b.dataset)) {
+        b.classList.add('wrong');
+        b.disabled = true;
+        why.textContent = 'Not that one. Have another go.';
+        return;
+      }
+      b.classList.add('right');
+      ask.querySelectorAll('button').forEach(x => { x.disabled = true; });
+      why.textContent = 'Right. ' + ask.dataset.why;
+      if (--left === 0) {
+        result.textContent = 'Lesson finished. Its pad is gold now.';
+        try { localStorage.setItem(STORE, JSON.stringify([...new Set([...done(), document.body.dataset.lesson])])); } catch (err) { /* private window */ }
+        showProgress();
+      }
+    });
+  });
+}
+
+const PARTS = { byte: byteBoard, letters: letterBoard, color: colorBoard, gate: gateBoard, adder: adderBoard, code: codeBoard, led: ledBoard };
+document.querySelectorAll('.board').forEach(el => { for (const p in PARTS) if (p in el.dataset) { PARTS[p](el); break; } });
+document.querySelectorAll('.quiz').forEach(quiz);
+const forget = document.getElementById('forget');
+if (forget) forget.addEventListener('click', () => { localStorage.removeItem(STORE); showProgress(); });
+showProgress();

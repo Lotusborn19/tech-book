@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Binary | Tech Book</title>
+<meta name="description" content="How eight switches hold a number, a letter or a color.">
+<link rel="stylesheet" href="book.css">
+</head>
+<body data-lesson="binary">
+<header class="top"><a href="index.html">Tech Book</a><nav aria-label="Lessons"><a href="binary.html" data-pad="binary" aria-current="page">Binary</a><a href="gates.html" data-pad="gates">Logic gates</a><a href="code.html" data-pad="code">Your first code</a><a href="hardware.html" data-pad="hardware">Light an LED</a></nav></header>
+<main>
+<h1>Binary</h1>
+<p class="lead">A computer only has switches. Each one is on or off, and that's all it ever gets. Binary is how you count with them.</p>
+
+<h2>One switch</h2>
+<p>One switch is called a <dfn>bit</dfn>. Off is 0, on is 1. With one bit you can say two things: yes or no, up or down, lit or dark.</p>
+<p>Add a second switch and you can say four things, because each setting of the first goes with both settings of the second. Every switch you add doubles it. Eight switches give you 256 combinations, and eight bits together are called a <dfn>byte</dfn>.</p>
+
+<h2>What each switch is worth</h2>
+<p>In everyday numbers, each column is worth ten times the one to its right: ones, tens, hundreds. In binary, each column is worth <strong>double</strong>. To read a byte, add up the columns that are on.</p>
+<div class="board" data-byte="5" data-show="sum"></div>
+<p>The smallest byte is all off, which is 0. The biggest is all on: 128 + 64 + 32 + 16 + 8 + 4 + 2 + 1 = 255.</p>
+
+<h2>Going the other way</h2>
+<p>To turn a number into binary, think of filling a bucket with measuring cups. Take the biggest cup that fits, pour it in, and see how much room is left. Repeat until it's full.</p>
+<p>For 42: a 64 is too big, so it stays off. A 32 fits, leaving 10. A 16 is too big. An 8 fits, leaving 2. A 4 is too big. A 2 fits, leaving nothing. So 42 is 32 + 8 + 2, or <code>00101010</code>.</p>
+<div class="board" data-byte="0" data-show="sum" data-target="42,100,7,200,255"></div>
+
+<h2>Letters are numbers too</h2>
+<p>Switches can't hold a letter, so people agreed on a list: 65 means A, 66 means B, and so on. That list is called <dfn>ASCII</dfn>, and nearly every computer still uses it. Type something short to see its switches.</p>
+<div class="board" data-letters="LOTUS"></div>
+<p>Try a capital letter and then the same one in lowercase. Only one switch changes, the 32. That's not luck. The list was laid out that way so machines could change case by flipping one bit.</p>
+
+<h2>Colors are numbers too</h2>
+<p>Each dot on your screen is three tiny lights: red, green and blue. Each light gets one byte, so it can be set anywhere from 0 to 255. Three bytes make any color you see here.</p>
+<div class="board" data-color="255,165,0"></div>
+
+<h2>Check yourself</h2>
+<div class="quiz">
+  <fieldset data-why="4 + 2 = 6. The 1s column is off."><legend>What number is 110?</legend>
+    <button type="button">3</button><button type="button" data-right>6</button><button type="button">110</button></fieldset>
+  <fieldset data-why="8 + 1 = 9. The 4 and the 2 stay off."><legend>How do you write 9 in binary?</legend>
+    <button type="button">1010</button><button type="button">0111</button><button type="button" data-right>1001</button></fieldset>
+  <fieldset data-why="Each switch you add doubles the count, so a ninth takes you from 256 to 512."><legend>Eight switches give 256 combinations. How many do nine give?</legend>
+    <button type="button" data-right>512</button><button type="button">257</button><button type="button">288</button></fieldset>
+</div>
+
+<p class="onward"><a href="gates.html">Next lesson: Logic gates</a></p>
+</main>
+<script src="book.js"></script>
+</body>
+</html>
