@@ -15,6 +15,6 @@ Open `index.html` in any browser. It works offline and needs nothing installed.
 
 ## Change it
 
-- Lessons are in `pages/`. After editing one, run `python build_pages.py` to rebuild the pages.
+- Lessons are in `pages/`. After editing one, or `book.css` or `book.js`, run `python build_pages.py` to rebuild the pages.
 - To add a lesson, put it in `pages/` and add a line to `LESSONS` in `build_pages.py`.
 - `book.css` is the look. `book.js` is the switches, gates, code runner and quizzes.

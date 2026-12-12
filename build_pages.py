@@ -2,6 +2,7 @@
 
 Edit the lessons in pages/, then run:  python build_pages.py
 """
+import hashlib
 from pathlib import Path
 
 HERE = Path(__file__).parent
@@ -21,7 +22,7 @@ FRAME = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <meta name="description" content="{about}">
-<link rel="stylesheet" href="book.css">
+<link rel="stylesheet" href="book.css?{css}">
 </head>
 <body data-lesson="{name}">
 <header class="top"><a href="index.html">Tech Book</a><nav aria-label="Lessons">{nav}</nav></header>
@@ -29,10 +30,17 @@ FRAME = """<!DOCTYPE html>
 {body}
 {onward}
 </main>
-<script src="book.js"></script>
+<script src="book.js?{js}"></script>
 </body>
 </html>
 """
+
+
+def stamp(name):
+    """A short code that changes with the file, so browsers never mix a new page
+    with an old copy of it."""
+    text = (HERE / name).read_text(encoding="utf-8")
+    return hashlib.sha256(text.encode()).hexdigest()[:8]
 
 
 def nav(current):
@@ -57,7 +65,8 @@ def build():
             onward = '<p class="onward"><a href="index.html">Back to all lessons</a></p>'
         pages.append((name, f"{title} | Tech Book", about, body, onward))
     for name, title, about, body, onward in pages:
-        html = FRAME.format(title=title, about=about, name=name, nav=nav(name), body=body, onward=onward)
+        html = FRAME.format(title=title, about=about, name=name, nav=nav(name), body=body, onward=onward,
+                            css=stamp("book.css"), js=stamp("book.js"))
         (HERE / f"{name}.html").write_text(html, encoding="utf-8", newline="\n")
         print("built", f"{name}.html")
 
