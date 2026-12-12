@@ -20,7 +20,7 @@ function switches(names, start, changed) {
     const worth = 2 ** (size - 1 - i), digit = $('b');
     const b = $('button', { type: 'button' }, String(name), $('i'), digit);
     b.setAttribute('role', 'switch');
-    b.setAttribute('aria-label', `Switch ${name}`);
+    b.setAttribute('aria-label', typeof name === 'number' ? `Switch ${name}` : name);
     b.addEventListener('click', () => set(value ^ worth));
     block.append(b);
     return { b, worth, digit };
@@ -147,6 +147,71 @@ function adderBoard(el) {
   draw();
 }
 
+// ---------- Memory ----------
+const lampRow = (dip, lamp) => $('div', { className: 'row' }, dip, lamp);
+const live = () => { const p = $('p', { className: 'out' }); p.setAttribute('aria-live', 'polite'); return p; };
+const button = (text, act, main) => {
+  const b = $('button', { type: 'button', className: 'act' + (main ? ' main' : ''), textContent: text });
+  b.addEventListener('click', act);
+  return b;
+};
+function loopBoard(el) {
+  const lamp = $('div', { className: 'lamp' }), say = live();
+  let out = 0;
+  const dip = switches(['Switch'], 0, s => {
+    out = GATES.OR(s, out);  // the output goes back in
+    lamp.classList.toggle('on', !!out);
+    say.textContent = `Switch ${s} OR its own output gives ${out}.` + (out && !s ? ' It remembers.' : '');
+  });
+  el.append(lampRow(dip.block, lamp), say, $('div', { className: 'runs' }, button('Cut the power', () => { out = 0; dip.set(0); })));
+  dip.set(0);
+}
+function latchBoard(el) {
+  const lamp = $('div', { className: 'lamp' }), say = live();
+  let out = 0;
+  const dip = switches(['Set', 'Reset'], 0, n => {
+    const set = n >> 1, reset = n & 1;
+    out = GATES.AND(GATES.OR(set, out), GATES.NOT(reset));
+    lamp.classList.toggle('on', !!out);
+    say.textContent = reset ? (set ? 'Both are on. Reset wins, so it’s off.' : 'Reset blocks the loop, so it goes off.')
+      : set ? 'Set turns it on.' : `Both are off, so it holds ${out}.`;
+  });
+  el.append(lampRow(dip.block, lamp), say);
+  dip.set(0);
+}
+function saveBoard(el) {
+  const lamp = $('div', { className: 'lamp' }), say = live();
+  let out = 0;
+  const dip = switches(['Data', 'Write'], 0, n => {
+    const data = n >> 1, write = n & 1;
+    // the same latch: Write decides whether Data may set or reset it
+    const set = GATES.AND(data, write), reset = GATES.AND(GATES.NOT(data), write);
+    out = GATES.AND(GATES.OR(set, out), GATES.NOT(reset));
+    lamp.classList.toggle('on', !!out);
+    say.textContent = write ? `Write is on, so it copies Data: ${out}.`
+      : `Write is off, so it keeps ${out}.` + (data !== out ? ` Data says ${data}, but it isn’t listening.` : '');
+  });
+  el.append(lampRow(dip.block, lamp), say);
+  dip.set(0);
+}
+function memoryBoard(el) {
+  const shelf = [0, 0, 0, 0], list = $('div', { className: 'shelf' }), say = live();
+  let at = 0, value = 0;
+  const draw = () => list.replaceChildren(...shelf.map((n, i) => {
+    const b = $('button', { type: 'button' }, $('span', { textContent: `Address ${i}` }), pins(n), $('strong', { textContent: n }));
+    b.setAttribute('aria-pressed', i === at);
+    b.addEventListener('click', () => { at = i; draw(); list.children[i].focus(); say.textContent = `Address ${i} holds ${shelf[i]}.`; });
+    return b;
+  }));
+  const dip = switches(COLUMNS, 0, n => { value = n; });
+  el.append(list, dip.block, $('div', { className: 'runs' },
+    button('Write', () => { shelf[at] = value; draw(); say.textContent = `Wrote ${value} to address ${at}.`; }, true),
+    button('Cut the power', () => { shelf.fill(0); draw(); say.textContent = 'The power is back on, and every address is empty.'; })), say);
+  dip.set(42);
+  draw();
+  say.textContent = 'The switches are set to 42. Pick an address and write it.';
+}
+
 // ---------- Code ----------
 // Your program runs in a worker: apart from the page, and stopped after 2 seconds.
 function codeBoard(el) {
@@ -255,7 +320,7 @@ function quiz(el) {
   });
 }
 
-const PARTS = { byte: byteBoard, letters: letterBoard, color: colorBoard, gate: gateBoard, adder: adderBoard, code: codeBoard, led: ledBoard };
+const PARTS = { byte: byteBoard, letters: letterBoard, color: colorBoard, gate: gateBoard, adder: adderBoard, loop: loopBoard, latch: latchBoard, save: saveBoard, memory: memoryBoard, code: codeBoard, led: ledBoard };
 document.querySelectorAll('.board').forEach(el => { for (const p in PARTS) if (p in el.dataset) { PARTS[p](el); break; } });
 document.querySelectorAll('.quiz').forEach(quiz);
 const forget = document.getElementById('forget');

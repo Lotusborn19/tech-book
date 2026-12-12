@@ -8,6 +8,7 @@ HERE = Path(__file__).parent
 LESSONS = [
     ("binary", "Binary", "How eight switches hold a number, a letter or a color."),
     ("gates", "Logic gates", "How switches make decisions, and how decisions add up."),
+    ("memory", "Memory", "How gates hold on to a bit after you let go."),
     ("code", "Your first code", "Give the machine instructions, and run them right here."),
     ("hardware", "Light an LED", "Volts, amps and ohms, and how to not burn out a light."),
 ]

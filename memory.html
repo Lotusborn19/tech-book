@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memory | Tech Book</title>
+<meta name="description" content="How gates hold on to a bit after you let go.">
+<link rel="stylesheet" href="book.css">
+</head>
+<body data-lesson="memory">
+<header class="top"><a href="index.html">Tech Book</a><nav aria-label="Lessons"><a href="binary.html" data-pad="binary">Binary</a><a href="gates.html" data-pad="gates">Logic gates</a><a href="memory.html" data-pad="memory" aria-current="page">Memory</a><a href="code.html" data-pad="code">Your first code</a><a href="hardware.html" data-pad="hardware">Light an LED</a></nav></header>
+<main>
+<h1>Memory</h1>
+<p class="lead">A gate only knows what its inputs are right now. Let go of the switch and the answer is gone. To remember anything, a circuit needs a trick: it has to listen to itself.</p>
+
+<h2>A gate that listens to itself</h2>
+<p>Take an OR gate and run a wire from its output back around to one of its inputs. That's called <dfn>feedback</dfn>. Turn the switch on, then turn it off again, and watch the light.</p>
+<div class="board" data-loop></div>
+<p>The light stays on. The switch is off, but the gate's own output is still on, and that's enough to keep an OR gate on. The circuit remembers that you flipped the switch, even after you put it back.</p>
+<p>There's one problem. Nothing you do with the switch can make it forget. Only cutting the power clears it.</p>
+
+<h2>Teaching it to forget</h2>
+<p>Put an AND gate in the loop, with a second switch that can block it. Now the light stays on only while the loop is on <strong>and</strong> nobody is pressing reset. This circuit is called a <dfn>latch</dfn>, because it holds its place like a latch on a door.</p>
+<div class="board" data-latch></div>
+<p>Set it, turn Set off, and it holds. Reset it, turn Reset off, and it holds that too. With both switches off, the light tells you which one was used last. That's one bit of memory, made from three gates: OR, AND and NOT.</p>
+
+<h2>Saving a bit</h2>
+<p>Two switches to store one bit is clumsy. Add a few more gates and you get something easier to use: one wire for the value, and one that says when to save it.</p>
+<div class="board" data-save></div>
+<p>While Write is on, the memory copies Data. Turn Write off and it stops listening, so you can change Data all you like. That's how a computer keeps a value safe until it means to change it.</p>
+
+<h2>A shelf of bytes</h2>
+<p>Put eight of those side by side with one shared Write wire and you can save a whole byte at once. Put many bytes in a row, give each one a number, and you have a computer's memory. The number is called an <dfn>address</dfn>, like the number on a house.</p>
+<p>Pick an address, set the switches, then write. Come back to it later and the number is still there.</p>
+<div class="board" data-memory></div>
+<p>Finding the right slot is a job for gates too. They look at the address and turn on the Write wire for one slot only.</p>
+
+<h2>Why turning it off loses your work</h2>
+<p>A latch only holds while it has power, because it's the power going round the loop that does the remembering. Cut the power on the shelf above and everything is gone.</p>
+<ul>
+  <li><strong>Registers and cache</strong> are small, very fast memory inside the processor. They work much like the latches here.</li>
+  <li><strong>RAM</strong> is the main memory your apps use. It usually stores each bit as a tiny electric charge instead. The charge leaks, so it gets topped up many times a second. It's also empty after a power cut.</li>
+  <li><strong>Storage</strong>, such as an SSD or a memory card, keeps its bits with the power off. It's slower, so a computer copies things into RAM to work on them.</li>
+</ul>
+<p>When you save a file, you're asking for it to be copied from RAM to storage.</p>
+
+<h2>Check yourself</h2>
+<div class="quiz">
+  <fieldset data-why="Its own output goes back in, and one input on is enough to keep an OR gate on."><legend>An OR gate feeds its output back to itself. You switch it on, then off. What happens?</legend>
+    <button type="button">It goes off</button><button type="button" data-right>It stays on</button><button type="button">It flickers</button></fieldset>
+  <fieldset data-why="With Write off, the memory isn't listening to Data, so it keeps what it had."><legend>Write is off and you change Data from 0 to 1. What does the memory hold?</legend>
+    <button type="button">The new value</button><button type="button" data-right>The old value</button><button type="button">Nothing</button></fieldset>
+  <fieldset data-why="RAM needs power to hold its bits. A saved copy in storage would have been kept."><legend>The power goes out and you lose the last ten minutes of typing. Where was it?</legend>
+    <button type="button" data-right>In RAM</button><button type="button">In storage</button><button type="button">In the keyboard</button></fieldset>
+</div>
+
+<p class="onward"><a href="code.html">Next lesson: Your first code</a></p>
+</main>
+<script src="book.js"></script>
+</body>
+</html>

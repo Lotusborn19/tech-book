@@ -4,8 +4,9 @@ Learn how computers work, starting with one switch. Every lesson has something t
 
 1. **Binary**: how eight switches hold a number, a letter or a color
 2. **Logic gates**: how switches make decisions, and how decisions add up
-3. **Your first code**: write and run JavaScript right on the page
-4. **Light an LED**: volts, amps and ohms, and how to not burn out a light
+3. **Memory**: how gates hold on to a bit after you let go
+4. **Your first code**: write and run JavaScript right on the page
+5. **Light an LED**: volts, amps and ohms, and how to not burn out a light
 
 ## Read it
 
